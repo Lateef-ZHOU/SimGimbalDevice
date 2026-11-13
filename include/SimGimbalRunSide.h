@@ -4,7 +4,7 @@
 #include <QByteArray>
 #include <QList>
 
-#include "GimbalModel.h" // PanTiltModel（目标位形）
+#include "GMBFamily/GimbalModel.h" // PanTiltModel（目标位形）
 #include <SimGimbalProtocol.h>  // 库内命令/回报与两轴限速
 
 // ============================================================

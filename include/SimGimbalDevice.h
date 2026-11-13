@@ -9,7 +9,7 @@
 #include <QUrl>
 #include <QVariantMap>
 
-#include "GimbalModel.h"  // PanTiltModel
+#include "GMBFamily/GimbalModel.h"  // PanTiltModel
 #include "GMBFamily/GMBDevice.h"            // 云台族两层
 #include "SimGimbalRunSide.h" // 宪法 + 词汇
 #include <SimGimbalHandle.h>   // 连接机制：虚拟电机

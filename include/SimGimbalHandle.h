@@ -70,7 +70,7 @@ private:
 
     // 句柄线程：起节拍、跑事件循环直到停机。节拍槽捕获弱份额（连接对象持定时器，定时器持槽，强份额会成环）。
     [[nodiscard]] bool connLoop(std::shared_ptr<SimGimbalConn> conn,
-        std::function<void(std::shared_ptr<SimGimbalConn>, const QByteArray &, RxTime)> sink) override
+        std::function<void(std::shared_ptr<SimGimbalConn>, std::span<const unsigned char>, RxTime)> sink) override
     {
         conn->last = std::chrono::steady_clock::now();
         QObject::connect(&conn->timer, &QTimer::timeout, conn.get(), [weak = std::weak_ptr(conn), sink = std::move(sink)] {
@@ -81,7 +81,8 @@ private:
             c->motor.step(std::chrono::duration<double>(now - c->last).count());
             c->last = now;
             const auto &p = c->motor.pose();
-            sink(c, SimGimbalWire::encode(SimGimbalWire::Report{p.pan, p.tilt}), std::chrono::system_clock::now());
+            const auto frame = SimGimbalWire::encode(SimGimbalWire::Report{p.pan, p.tilt});
+            sink(c, {reinterpret_cast<const unsigned char *>(frame.constData()), static_cast<std::size_t>(frame.size())}, std::chrono::system_clock::now());
         });
         conn->timer.start(conn->tick);
         conn->loop.exec();
@@ -97,8 +98,9 @@ private:
         QMetaObject::invokeMethod(h.get(), [h] { h->loop.quit(); }, Qt::QueuedConnection);
     }
 
-    [[nodiscard]] bool connSend(std::shared_ptr<SimGimbalConn> h, const QByteArray &data) const override
+    [[nodiscard]] bool connSend(std::shared_ptr<SimGimbalConn> h, std::span<const unsigned char> view) const override
     {
+        const auto data = QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()), static_cast<qsizetype>(view.size()));
         if (!h)
         {
             Q_EMIT logMessage("设备未连接，无法发送数据");
@@ -150,14 +152,12 @@ private:
         return queued;
     }
 
-    [[nodiscard]] RXRuling onRX(const QByteArray &raw, const RxTime at, std::shared_ptr<SimGimbalConn>) override
+    [[nodiscard]] RXRuling onRX(std::span<const unsigned char> view, const RxTime at, std::shared_ptr<SimGimbalConn>) override
     {
-        return {{reinterpret_cast<const unsigned char *>(raw.constData()),
-                 static_cast<std::size_t>(raw.size())}, RXRuling::Decode, at};
+        return {view, RXRuling::Decode, at};
     }
-    [[nodiscard]] TXRuling onTX(QByteArray &payload, std::shared_ptr<SimGimbalConn>) const override
+    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SimGimbalConn>) const override
     {
-        return {{reinterpret_cast<const unsigned char *>(payload.constData()),
-                 static_cast<std::size_t>(payload.size())}, TXRuling::Encode};
+        return {{view.begin(), view.end()}, TXRuling::Encode};
     }
 };

@@ -1,3 +1,11 @@
+## 2026-11-14：发送裁决所有权与收发 span（用户定）
+
+适配拥有型 TXRuling 与只读 span 收发口。Windows Release 独立构建及 CTest 2/2 通过；原输入寿命、排队所有权和协议字节回归通过。日志：相邻主程序 build/wire-SimGimbalDevice-{build,test}.log。重连、关闭与业务时序保持，仅本地提交，不推送；不涉及实物测试。
+
+## 2026-11-14：Handle 收发边界
+
+转台 Handle 的收包 sink、onRX/onTX、connSend 改用只读 span。发送裁决拥有字节，解析后的命令仍按值捕获到线程队列；回报帧活到同步 sink 返回。 发送顺序、重连和关闭不变；本轮不部署硬件、不推送。统一契约见 HandleCore/docs/reference.md。
+
 ## 2026-11-14：适配只读发送视图
 
 Handle 测试适配只读 span 单条发送入口，临时 QByteArray 只在完整发送表达式内借用；生产运动、速度更新、历史和关闭保持。
@@ -12,7 +20,7 @@ Windows build-rxspan 构建及 Handle/运动测试 2/2 通过；日志 sendspan-
 
 验证：独立 Handle 与运动测试 2/2（build-rxspan/logstring-*.log）、主程序增量构建及生命周期 8/8 通过。
 
-## 2026-11-14：适配 TXRuling 只读 span（用户定）
+## 历史：2026-11-14 TXRuling 只读 span（已被上方拥有型裁决取代）
 
 onTX 返回输入字节的只读 span，跨线程命令仍先同步解码为值对象再投递。 重连和关闭保持，与本地 HandleCore 同批使用，暂不推送。
 

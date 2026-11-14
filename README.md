@@ -1,3 +1,9 @@
+## 2026-11-14：适配只读发送视图
+
+Handle 测试适配只读 span 单条发送入口，临时 QByteArray 只在完整发送表达式内借用；生产运动、速度更新、历史和关闭保持。
+
+Windows build-rxspan 构建及 Handle/运动测试 2/2 通过；日志 sendspan-{build,test}.log；主程序生命周期回归 8/8 通过。 本轮不推送。
+
 ## 2026-11-14：UTF-8 日志接口（用户定）
 
 仿真 Handle 和设备日志统一为 UTF-8 std::string；目标角度日志使用 std::format 并保留两位小数。坐标、运动、发送、重连和关闭逻辑不变，QML 沿用公共 UI 转换。

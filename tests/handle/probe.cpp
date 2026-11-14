@@ -12,6 +12,13 @@
 #include <thread>
 #include <vector>
 
+
+// 仅供同步发送表达式借用；返回视图不保活参数，不能跨语句保存。
+static std::span<const unsigned char> sendBytes(const QByteArray &bytes)
+{
+    return {reinterpret_cast<const unsigned char *>(bytes.constData()), static_cast<std::size_t>(bytes.size())};
+}
+
 using namespace std::chrono_literals;
 using Command = SimGimbalWire::Command;
 using Report = SimGimbalWire::Report;
@@ -85,17 +92,17 @@ static void traffic()
     int connections = 0;
     QObject::connect(&handle, &SimGimbalHandle::connectionChanged, &handle, [&](HandleCore::ResourcePhase phase) {
         require(QThread::currentThread() == owner, "connection notification not on owner");
-        if (phase == HandleCore::ResourcePhase::Acquired) { ++connections; require(handle.send(command(Command::SetSpeed, 0, 0, {12000, 12000})), "send on connection notification"); }
+        if (phase == HandleCore::ResourcePhase::Acquired) { ++connections; require(handle.send(sendBytes(command(Command::SetSpeed, 0, 0, {12000, 12000}))), "send on connection notification"); }
     });
     auto arrived = [&](double pan, double tilt) {
         return until([&] { const std::lock_guard lock(gate); return frames > 0 &&
             std::abs(last.pan - pan) < 1e-8 && std::abs(last.tilt - tilt) < 1e-8; });
     };
-    require(!handle.send(command(Command::Stop)), "offline send accepted");
+    require(!handle.send(sendBytes(command(Command::Stop))), "offline send accepted");
     SimGimbalParams params{350, -170, 2ms, {0, 0}};
     require(handle.open(params) && until([&] { return connections == 1 && frames > 0; }), "open/report");
     require(arrived(350, -170), "initial pose");
-    require(handle.send(command(Command::GoTo, 370, -190)) && arrived(10, 170), "wrap target delivery");
+    require(handle.send(sendBytes(command(Command::GoTo, 370, -190))) && arrived(10, 170), "wrap target delivery");
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double inf = std::numeric_limits<double>::infinity();
     for (const auto &payload : {
@@ -103,18 +110,18 @@ static void traffic()
              command(static_cast<Command::Kind>(99)), command(Command::GoTo, nan, 0),
              command(Command::GoTo, 0, inf), command(Command::SetSpeed, 0, 0, {-1, 1}),
              command(Command::SetSpeed, 0, 0, {1, inf}), command(Command::SetSpeed, 0, 0, {nan, 1})})
-        require(!handle.send(payload), "invalid command accepted");
+        require(!handle.send(sendBytes(payload)), "invalid command accepted");
     params.limits = {1, 1};
     require(!handle.open(params) && arrived(10, 170) && connections == 1, "speed alone must not reconnect/reset");
-    require(handle.send(command(Command::SetSpeed, nan, nan, {0, 0})), "unused target fields should not reject speed");
-    require(handle.send(command(Command::GoTo, 80, -50)), "zero-speed aim");
+    require(handle.send(sendBytes(command(Command::SetSpeed, nan, nan, {0, 0}))), "unused target fields should not reject speed");
+    require(handle.send(sendBytes(command(Command::GoTo, 80, -50))), "zero-speed aim");
     const int before = frames;
     require(until([&] { return frames >= before + 5; }) && arrived(10, 170), "zero speed moved axes");
-    require(handle.send(command(Command::Stop, nan, nan, {nan, nan})), "stop must ignore unused fields");
-    require(handle.send(command(Command::SetSpeed, 0, 0, {12000, 12000})), "resume limits");
+    require(handle.send(sendBytes(command(Command::Stop, nan, nan, {nan, nan}))), "stop must ignore unused fields");
+    require(handle.send(sendBytes(command(Command::SetSpeed, 0, 0, {12000, 12000}))), "resume limits");
     const int stopped = frames;
     require(until([&] { return frames >= stopped + 5; }) && arrived(10, 170), "stop did not clear target");
-    require(handle.send(command(Command::GoTo, 80, -50)) && arrived(80, -50), "retarget after halt");
+    require(handle.send(sendBytes(command(Command::GoTo, 80, -50))) && arrived(80, -50), "retarget after halt");
     handle.close();
     const int closed = frames;
     handle.close();

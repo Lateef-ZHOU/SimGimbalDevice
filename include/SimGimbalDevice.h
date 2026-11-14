@@ -1,4 +1,5 @@
 #pragma once
+#include <format>
 #include <QtQml/qqmlregistration.h>
 #include <algorithm>
 #include <cmath>
@@ -85,8 +86,7 @@ public:
     {
         if (!SimGimbalVocab::withinTravel(target.pan(), target.tilt()))
         {
-            Q_EMIT this->logMessage(QStringLiteral("目标转台角（水平 %1°，俯仰 %2°）超出行程，未下发")
-                                        .arg(target.pan(), 0, 'f', 2).arg(target.tilt(), 0, 'f', 2));
+            Q_EMIT this->logMessage(std::format("目标转台角（水平 {:.2f}°，俯仰 {:.2f}°）超出行程，未下发", target.pan(), target.tilt()));
             return std::nullopt;
         }
         return GMBParameters(*this, target, hold, std::nullopt);
@@ -108,7 +108,7 @@ public Q_SLOTS:
             return false;
         if (!SimGimbalHandle::open(SimGimbalParams{.startPan = 0.0, .startTilt = 0.0, .tick = SimGimbalConfig::uplinkInterval, .limits = *limits}))
         {
-            Q_EMIT this->logMessage(QStringLiteral("虚拟转台已在运行"));
+            Q_EMIT this->logMessage("虚拟转台已在运行");
             return false;
         }
         return true;
@@ -141,7 +141,7 @@ private:
     {
         if (!std::isfinite(pan) || !std::isfinite(tilt))
         {
-            Q_EMIT this->logMessage(QStringLiteral("虚拟转台速度必须是有限数值，未提交"));
+            Q_EMIT this->logMessage("虚拟转台速度必须是有限数值，未提交");
             return std::nullopt;
         }
         const auto normalize = [](const double value) {

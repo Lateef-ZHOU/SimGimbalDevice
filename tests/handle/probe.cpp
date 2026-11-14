@@ -1,3 +1,4 @@
+#include <string>
 #include <functional>
 #include "../CallbackHandle.h"
 #include <SimGimbalHandle.h>
@@ -55,7 +56,7 @@ static void rejectedConnections()
         std::atomic<int> frames{0}, logs{0}, opened{0};
         CallbackHandle<SimGimbalHandle> handle([&](const QByteArray &, RxTime) { ++frames; });
         QObject::connect(&handle, &SimGimbalHandle::logMessage, &handle,
-                         [&](const QString &) { ++logs; }, Qt::DirectConnection);
+                         [&](const std::string &) { ++logs; }, Qt::DirectConnection);
         QObject::connect(&handle, &SimGimbalHandle::connectionChanged, &handle,
                          [&](HandleCore::ResourcePhase phase) { if (phase == HandleCore::ResourcePhase::Acquired) ++opened; }, Qt::DirectConnection);
         require(handle.open(p), "start must retain asynchronous acceptance contract");

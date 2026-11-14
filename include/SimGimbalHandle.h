@@ -154,8 +154,9 @@ private:
         return {{reinterpret_cast<const unsigned char *>(raw.constData()),
                  static_cast<std::size_t>(raw.size())}, RXRuling::Decode, at};
     }
-    [[nodiscard]] TXRuling onTX(const QByteArray &payload, std::shared_ptr<SimGimbalConn>) const override
+    [[nodiscard]] TXRuling onTX(QByteArray &payload, std::shared_ptr<SimGimbalConn>) const override
     {
-        return {payload, TXRuling::Encode};
+        return {{reinterpret_cast<const unsigned char *>(payload.constData()),
+                 static_cast<std::size_t>(payload.size())}, TXRuling::Encode};
     }
 };

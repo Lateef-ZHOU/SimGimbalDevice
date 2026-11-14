@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 #include <string>
 #include <functional>
 #include <chrono>
@@ -98,7 +99,7 @@ private:
         QMetaObject::invokeMethod(h.get(), [h] { h->loop.quit(); }, Qt::QueuedConnection);
     }
 
-    [[nodiscard]] bool connSend(std::shared_ptr<SimGimbalConn> h, std::span<const unsigned char> view) const override
+    [[nodiscard]] bool connSend(std::shared_ptr<SimGimbalConn> h, const std::vector<unsigned char> &view) const override
     {
         const auto data = QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()), static_cast<qsizetype>(view.size()));
         if (!h)

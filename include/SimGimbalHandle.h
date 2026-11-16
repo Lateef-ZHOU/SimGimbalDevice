@@ -157,8 +157,8 @@ private:
     {
         return {view, RXRuling::Decode, at};
     }
-    [[nodiscard]] TXRuling onTX(std::span<const unsigned char> view, std::shared_ptr<SimGimbalConn>) const override
+    [[nodiscard]] TXRuling onTX(const std::vector<unsigned char> &payload, std::shared_ptr<SimGimbalConn>) const override
     {
-        return {{view.begin(), view.end()}, TXRuling::Encode};
+        return {{payload.begin(), payload.end()}, TXRuling::Encode};
     }
 };

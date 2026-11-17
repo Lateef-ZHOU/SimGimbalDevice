@@ -8,8 +8,6 @@ import QtQuick.Layouts
 Section {
     id: root
     required property SimGimbalDevice device
-    // 表单由官邸持有；控件不反向依赖包含自己的具体页面类型。
-    required property var settings
     title: qsTr("设备连接")
 
     HintText {
@@ -18,7 +16,7 @@ Section {
     DoubleButtonRow {
         firstAction: Action {
             text: qsTr("连接")
-            onTriggered: root.device.open(root.settings.panSpeed, root.settings.tiltSpeed)
+            onTriggered: root.device.open()
         }
         secondAction: Action {
             text: qsTr("断开")

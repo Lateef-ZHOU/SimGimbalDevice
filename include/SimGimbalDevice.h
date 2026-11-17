@@ -21,11 +21,10 @@
 // SimGimbalDevice —— 虚拟云台的官邸：和真云台一样薄
 //
 // C++ 族层组织采集流水线，本类提供型号判据和配置；QML 族层组织页面。连接 = 给虚拟电机上电
-// （起始位形 + 节拍 + 出生限速；没有外部对象，连接分区只有连接 / 断开两个按钮）。**主线上不出生即起**（2026-10-15 用户定：
+// （起始位形 + 节拍；没有外部对象，连接分区只有连接 / 断开两个按钮）。**主线上不出生即起**（2026-10-15 用户定：
 // 虚拟设备不一定用，默认起会白占资源）；精简分支的自动连接由该分支装配根决定。
-// 造斗与前往只打目标位形，解析口把回报译成位形。
-// 速度设置由 QML 官邸持有，连接与调速显式交入；本层只校验和成帧。
-// 电机在句柄线程保留生效限速，定位与 Collector 仍只带目标，不回读界面设置。
+// 速度草稿由 QML 官邸持有，定位与任务启动按值交入；本层校验并随目标一起成帧。
+// 电机在句柄线程保留本次运动的生效限速，Collector 及重试不回读界面设置。
 // ============================================================
 // Qt 元对象末端：Handle、Device 与云台族共用这一个 QObject；析构首句先停收包再拆派生状态。
 class SimGimbalDevice final
@@ -82,16 +81,24 @@ public:
         return SimGimbalVocab::withinTravel(pan, tilt);
     }
 
-    // 型号判据（任务预验、造斗与直发共用）：虚拟定位协议只带目标，交出的参数去掉速度；越界返回空并记录原因。
+    // 型号判据（任务预验、造斗与定位共用）：目标与两轴速度按值保存在请求中。
     [[nodiscard]] std::optional<GMBParameters> paramsFor(const PanTiltModel &target, const std::chrono::milliseconds hold,
-        const std::optional<GMBParameters::Speeds> &) const override
+        const std::optional<GMBParameters::Speeds> &speeds) const override
     {
         if (!SimGimbalVocab::withinTravel(target.pan(), target.tilt()))
         {
             Q_EMIT this->logMessage(std::format("目标转台角（水平 {:.2f}°，俯仰 {:.2f}°）超出行程，未下发", target.pan(), target.tilt()));
             return std::nullopt;
         }
-        return GMBParameters(*this, target, hold, std::nullopt);
+        if (!speeds)
+        {
+            Q_EMIT this->logMessage("虚拟转台定位缺少两轴速度，未下发");
+            return std::nullopt;
+        }
+        const auto limits = speedLimits(speeds->pan, speeds->tilt);
+        if (!limits)
+            return std::nullopt;
+        return GMBParameters(*this, target, hold, GMBParameters::Speeds{limits->panSpeedDps, limits->tiltSpeedDps});
     }
 
 Q_SIGNALS:
@@ -102,23 +109,15 @@ Q_SIGNALS:
 public:
     using GMBDevice::setMounting;
 public Q_SLOTS:
-    // 连接参数仅携带电机初值；运行中的调速不改 Handle 的连接快照。
-    bool open(const double panSpeed, const double tiltSpeed)
+    // 连接只启动回报；每次定位携带该次运动的速度，不在连接阶段下发草稿。
+    bool open()
     {
-        const auto limits = speedLimits(panSpeed, tiltSpeed);
-        if (!limits)
-            return false;
-        if (!SimGimbalHandle::open(SimGimbalParams{.startPan = 0.0, .startTilt = 0.0, .tick = SimGimbalConfig::uplinkInterval, .limits = *limits}))
+        if (!SimGimbalHandle::open(SimGimbalParams{.startPan = 0.0, .startTilt = 0.0, .tick = SimGimbalConfig::uplinkInterval}))
         {
             Q_EMIT this->logMessage("虚拟转台已在运行");
             return false;
         }
         return true;
-    }
-    bool setSpeeds(const double panSpeed, const double tiltSpeed)
-    {
-        const auto limits = speedLimits(panSpeed, tiltSpeed);
-        return limits && this->send(SimGimbalVocab::speedOf(*limits), {});
     }
     void close() { SimGimbalHandle::close(); }
     bool issueGoTo(const double pan, const double tilt, const double panSpeed, const double tiltSpeed)
@@ -138,7 +137,7 @@ private:
         GMBDevice::PreDestruction();
     }
 
-    // 连接和调速使用同一范围；先钳制再量化，避免有限但极大输入在除以步距时溢出。
+    // 定位速度先钳制再量化，避免有限但极大输入在除以步距时溢出。
     [[nodiscard]] std::optional<MotionLimits> speedLimits(const double pan, const double tilt) const
     {
         if (!std::isfinite(pan) || !std::isfinite(tilt))

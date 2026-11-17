@@ -15,26 +15,21 @@
 #include "SimGimbalProtocol.h"
 
 // 命令在所属线程校验并排队；电机、节拍与连接事件循环仅在工作线程访问。
-// 回报使用真实流逝时间推进，接收时刻为 system_clock；同步关闭沿用 Handle.stop。
-// 连接参数只定义起点、回报节拍和初始限速。
-// 限速不参与同参比较：运行中由 SetSpeed 修改，再次连接不应因调速而复位。
+// 回报使用真实流逝时间推进，接收时刻为 system_clock；同步关闭沿用 Handle.close。
+// 连接参数只定义起点和回报节拍；目标及限速由每次定位命令一起提交。
 struct SimGimbalParams
 {
     double startPan = 0.0;
     double startTilt = 0.0;
     std::chrono::milliseconds tick{20};
-    MotionLimits limits{0.0, 0.0};
-    [[nodiscard]] bool operator==(const SimGimbalParams &o) const
-    {
-        return startPan == o.startPan && startTilt == o.startTilt && tick == o.tick;
-    }
+    [[nodiscard]] bool operator==(const SimGimbalParams &) const = default;
 };
 
 // 一次连接的状态：住句柄线程的 QObject。成员全部只在句柄线程上碰（命令与停机都经队列投到这里兑现）。
 class SimGimbalConn final : public QObject
 {
 public:
-    explicit SimGimbalConn(const SimGimbalParams &p) : motor({p.startPan, p.startTilt}, p.limits), tick(p.tick) {}
+    explicit SimGimbalConn(const SimGimbalParams &p) : motor({p.startPan, p.startTilt}, {0.0, 0.0}), tick(p.tick) {}
     GimbalMotion motor;
     const std::chrono::milliseconds tick;
     QTimer timer;                                // 节拍
@@ -55,9 +50,9 @@ Q_SIGNALS:
 private:
     [[nodiscard]] std::shared_ptr<SimGimbalConn> connOpen(const SimGimbalParams &p) override
     {
-        if (!GimbalMotion::Pose{p.startPan, p.startTilt}.isFinite() || !p.limits.isValid())
+        if (!GimbalMotion::Pose{p.startPan, p.startTilt}.isFinite())
         {
-            Q_EMIT logMessage("虚拟转台初始角度须有限，限速须有限且非负");
+            Q_EMIT logMessage("虚拟转台初始角度须有限");
             return {};
         }
         // QTimer 的毫秒入口使用 int；拒绝截断、零周期和负周期。
@@ -116,11 +111,11 @@ private:
         switch (cmd->kind)
         {
         case SimGimbalWire::Command::GoTo:
-            if (GimbalMotion::Pose{cmd->pan, cmd->tilt}.isFinite())
-                break;
-            Q_EMIT logMessage("虚拟转台目标角度须为有限值，未发送");
-            return false;
-        case SimGimbalWire::Command::SetSpeed:
+            if (!GimbalMotion::Pose{cmd->pan, cmd->tilt}.isFinite())
+            {
+                Q_EMIT logMessage("虚拟转台目标角度须为有限值，未发送");
+                return false;
+            }
             if (cmd->limits.isValid())
                 break;
             Q_EMIT logMessage("虚拟转台限速须有限且非负，未发送");
@@ -137,13 +132,11 @@ private:
                 switch (c.kind)
                 {
                 case SimGimbalWire::Command::GoTo:
+                    h->motor.setLimits(c.limits);
                     h->motor.aim({c.pan, c.tilt});
                     break;
                 case SimGimbalWire::Command::Stop:
                     h->motor.halt();
-                    break;
-                case SimGimbalWire::Command::SetSpeed:
-                    h->motor.setLimits(c.limits);
                     break;
                 }
             },

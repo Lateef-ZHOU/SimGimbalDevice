@@ -13,7 +13,7 @@
 // 行程：水平整圈带滑环（照铭辰，好让任务计划在真机与虚拟机之间原样互换），俯仰 0°～90°——不照抄铭辰的 −2°～92°
 // （2026-10-15 用户定：那是真机伺服的余量，虚拟云台写出来给人看会诧异）；速度与判到位容差是
 // 本型号自己的常量，与真机互不抄数（驻留由任务页交，斗里有下限）。指令就是 SimGimbalWire 的 POD，形制照 Pelco-D：
-// 定位命令只带目标位形，限速另有速度命令（滑块改了即下发），停机命令把目标置空。
+// 每条定位命令同时携带目标位形和两轴限速；编辑草稿不发令，停机命令把目标置空。
 // ============================================================
 namespace SimGimbalConfig
 {
@@ -40,9 +40,9 @@ namespace SimGimbalVocab
     return pan >= SimGimbalConfig::panMin && pan <= SimGimbalConfig::panMax &&
            tilt >= SimGimbalConfig::tiltMin && tilt <= SimGimbalConfig::tiltMax;
 }
-[[nodiscard]] inline std::vector<std::vector<unsigned char>> startOf(const PanTiltModel &target)
+[[nodiscard]] inline std::vector<std::vector<unsigned char>> startOf(const PanTiltModel &target, const GMBParameters::Speeds &speeds)
 {
-    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {}});
+    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {speeds.pan, speeds.tilt}});
     return {{command.cbegin(), command.cend()}};
 }
 [[nodiscard]] inline std::vector<std::vector<unsigned char>> stopOf()
@@ -50,21 +50,16 @@ namespace SimGimbalVocab
     const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::Stop, 0.0, 0.0, {}});
     return {{command.cbegin(), command.cend()}};
 }
-[[nodiscard]] inline std::vector<std::vector<unsigned char>> speedOf(const MotionLimits &limits)
-{
-    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::SetSpeed, 0.0, 0.0, limits});
-    return {{command.cbegin(), command.cend()}};
-}
 } // namespace SimGimbalVocab
 
-// 虚拟云台型号标签：定位只带目标，速度由连接 / 调速单独设置。
+// paramsFor 已保证速度存在且符合型号范围；每次尝试及重试都使用请求中的同一份速度。
 struct SimGimbalCollectorTag
 {
     static constexpr double tolerance = SimGimbalConfig::angleTol;
     static constexpr int timeoutMs = SimGimbalConfig::expectedDurationMs;
     [[nodiscard]] static std::vector<std::vector<unsigned char>> startOf(const GMBParameters &parameters)
     {
-        return SimGimbalVocab::startOf(parameters.target);
+        return SimGimbalVocab::startOf(parameters.target, *parameters.speeds);
     }
     [[nodiscard]] static std::vector<std::vector<unsigned char>> stopOf() { return SimGimbalVocab::stopOf(); }
 };

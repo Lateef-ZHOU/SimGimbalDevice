@@ -23,7 +23,6 @@ ModulePage {
     }]
     readonly property Section connectionSection: SimGimbalConnection {
         device: internals.device
-        settings: root
     }
     readonly property Section positioningSection: GimbalSection {
         device: internals.device
@@ -34,7 +33,6 @@ ModulePage {
         tiltMax: internals.positioningParameters.tiltMax
     }
     readonly property Section modelControlSection: SimGimbalControl {
-        device: internals.device
         settings: root
         parameters: internals.controlParameters
     }
@@ -43,17 +41,6 @@ ModulePage {
     readonly property string subtitle: String(internals.device.subtitle)
     // 借用公共只读资源接口（即设备对象本身），不另存状态。
     readonly property var deviceState: internals.device
-
-    // 连接异步完成：启动期间的编辑仍归 QML，此时把最新值排入电机线程。
-    // 对齐失败就关闭本次连接，不能让界面设置与仍在运行的电机限速分离。
-    Connections {
-        target: root.deviceState
-        function onConnectionChanged(phase): void {
-            if (phase === ResourcePhase.Acquired && root.deviceState.isOpen
-                && !internals.device.setSpeeds(root.panSpeed, root.tiltSpeed))
-                internals.device.close()
-        }
-    }
 
     QtObject {
         id: internals

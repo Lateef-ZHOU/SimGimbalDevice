@@ -1,3 +1,11 @@
+## 2026-11-17：速度随定位提交（用户定）
+
+速度编辑只更新 QML 草稿，离线、在线或被任务占用时都不发调速命令，也不改变当前运动。手动定位携带设备页的两轴速度，任务使用任务页自己的启动快照；实际发令仍经过 Device 验锁。
+
+paramsFor 校验并保存速度，保持既有有限值检查、0.1 °/s 步距和 0.1～120 °/s 钳制。Collector 把目标和速度编码成一条 GoTo，重试复用请求中的值；Handle 在同一个工作线程事件中更新限速和目标。删除 setSpeeds、SetSpeed、speedOf 及连接后补发速度的接线。open() 只连接，连接参数不再携带速度；运动模型、停机、重连与关闭链保持。
+
+验证记录见主程序 docs/maintenance/validation.md。当前使用相邻本地源码覆盖，暂不推送。
+
 ## 2026-11-17：命令集合使用 vector（用户定）
 
 startOf/stopOf/speedOf 与 Collector 标签统一返回 std::vector<std::vector<unsigned char>>，调速直接交 Device::send，删除原批次转换。原 encode 保持，在命令集合出口转为自有字节；定位、停机、完整两轴限速及重试行为不变。

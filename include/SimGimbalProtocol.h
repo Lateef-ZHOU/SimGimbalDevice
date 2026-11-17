@@ -13,9 +13,8 @@ namespace SimGimbalWire
     {
         enum Kind : int
         {
-            GoTo,     // 去目标位形（pan / tilt）
+            GoTo,     // 去目标位形（pan / tilt），同时设置本次运动限速（limits）
             Stop,     // 停：目标置空，原地不动
-            SetSpeed, // 改两轴限速（limits）
         };
         Kind kind;
         double pan;

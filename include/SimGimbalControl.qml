@@ -7,26 +7,17 @@ import QtQuick.Layouts
 
 Section {
     id: root
-    required property SimGimbalDevice device
     // 表单由官邸持有；控件不反向依赖包含自己的具体页面类型。
     required property var settings
     required property var parameters
     title: qsTr("设备控制")
 
-    // 离线只保存输入；在线提交完整两轴，发送失败不接受新值。SliderField 回读原值。
+    // 只更新官邸草稿；下一次手动定位时取值，实际命令由 Device 验锁。
     function commitSpeed(pan: bool, value: real): void {
         const previous = pan ? root.settings.panSpeed : root.settings.tiltSpeed;
         if (value === previous)
             return;
         const label = pan ? qsTr("水平速度") : qsTr("俯仰速度");
-        if (root.settings.deviceState.holder !== undefined && root.settings.deviceState.holder !== null) {
-            root.settings.logMessage(qsTr("设备正被占用，%1未改").arg(label));
-            return;
-        }
-        const panSpeed = pan ? value : root.settings.panSpeed;
-        const tiltSpeed = pan ? root.settings.tiltSpeed : value;
-        if (root.settings.deviceState.isOpen && !root.device.setSpeeds(panSpeed, tiltSpeed))
-            return;
         if (pan)
             root.settings.panSpeed = value;
         else

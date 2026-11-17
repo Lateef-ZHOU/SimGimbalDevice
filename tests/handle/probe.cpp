@@ -53,9 +53,6 @@ static void rejectedConnections()
     auto bad = [&](auto change) { SimGimbalParams p; change(p); invalid.push_back(p); };
     bad([&](auto &p) { p.startPan = nan; });
     bad([&](auto &p) { p.startTilt = inf; });
-    bad([&](auto &p) { p.limits.panSpeedDps = -1; });
-    bad([&](auto &p) { p.limits.tiltSpeedDps = nan; });
-    bad([&](auto &p) { p.limits.panSpeedDps = inf; });
     bad([](auto &p) { p.tick = 0ms; });
     bad([](auto &p) { p.tick = -1ms; });
     bad([](auto &p) { p.tick = std::chrono::milliseconds{static_cast<long long>(std::numeric_limits<int>::max()) + 1}; });
@@ -93,36 +90,34 @@ static void traffic()
     int connections = 0;
     QObject::connect(&handle, &SimGimbalHandle::connectionChanged, &handle, [&](HandleCore::ResourcePhase phase) {
         require(QThread::currentThread() == owner, "connection notification not on owner");
-        if (phase == HandleCore::ResourcePhase::Acquired) { ++connections; require(handle.send(sendBytes(command(Command::SetSpeed, 0, 0, {12000, 12000}))), "send on connection notification"); }
+        if (phase == HandleCore::ResourcePhase::Acquired) { ++connections; require(handle.send(sendBytes(command(Command::Stop))), "send on connection notification"); }
     });
     auto arrived = [&](double pan, double tilt) {
         return until([&] { const std::lock_guard lock(gate); return frames > 0 &&
             std::abs(last.pan - pan) < 1e-8 && std::abs(last.tilt - tilt) < 1e-8; });
     };
     require(!handle.send(sendBytes(command(Command::Stop))), "offline send accepted");
-    SimGimbalParams params{350, -170, 2ms, {0, 0}};
+    SimGimbalParams params{350, -170, 2ms};
     require(handle.open(params) && until([&] { return connections == 1 && frames > 0; }), "open/report");
     require(arrived(350, -170), "initial pose");
-    require(handle.send(sendBytes(command(Command::GoTo, 370, -190))) && arrived(10, 170), "wrap target delivery");
+    require(handle.send(sendBytes(command(Command::GoTo, 370, -190, {12000, 12000}))) && arrived(10, 170), "wrap target delivery");
     const double nan = std::numeric_limits<double>::quiet_NaN();
     const double inf = std::numeric_limits<double>::infinity();
     for (const auto &payload : {
              QByteArray("short"), command(Command::Stop) + 'x',
              command(static_cast<Command::Kind>(99)), command(Command::GoTo, nan, 0),
-             command(Command::GoTo, 0, inf), command(Command::SetSpeed, 0, 0, {-1, 1}),
-             command(Command::SetSpeed, 0, 0, {1, inf}), command(Command::SetSpeed, 0, 0, {nan, 1})})
+             command(Command::GoTo, 0, inf), command(Command::GoTo, 0, 0, {-1, 1}),
+             command(Command::GoTo, 0, 0, {1, inf}), command(Command::GoTo, 0, 0, {nan, 1}),
+             command(static_cast<Command::Kind>(2), 0, 0, {1, 1})})
         require(!handle.send(sendBytes(payload)), "invalid command accepted");
-    params.limits = {1, 1};
-    require(!handle.open(params) && arrived(10, 170) && connections == 1, "speed alone must not reconnect/reset");
-    require(handle.send(sendBytes(command(Command::SetSpeed, nan, nan, {0, 0}))), "unused target fields should not reject speed");
+    require(!handle.open(params) && arrived(10, 170) && connections == 1, "same params must not reconnect/reset");
     require(handle.send(sendBytes(command(Command::GoTo, 80, -50))), "zero-speed aim");
     const int before = frames;
     require(until([&] { return frames >= before + 5; }) && arrived(10, 170), "zero speed moved axes");
     require(handle.send(sendBytes(command(Command::Stop, nan, nan, {nan, nan}))), "stop must ignore unused fields");
-    require(handle.send(sendBytes(command(Command::SetSpeed, 0, 0, {12000, 12000}))), "resume limits");
     const int stopped = frames;
     require(until([&] { return frames >= stopped + 5; }) && arrived(10, 170), "stop did not clear target");
-    require(handle.send(sendBytes(command(Command::GoTo, 80, -50))) && arrived(80, -50), "retarget after halt");
+    require(handle.send(sendBytes(command(Command::GoTo, 80, -50, {12000, 12000}))) && arrived(80, -50), "retarget must carry new limits after halt");
     handle.close();
     const int closed = frames;
     handle.close();
@@ -141,7 +136,7 @@ static void closeDuringCallback()
     auto handle = std::make_unique<CallbackHandle<SimGimbalHandle>>([&](const QByteArray &, RxTime) {
         if (first.exchange(false)) { entered.release(); release.acquire(); exited = true; }
     });
-    require(handle->open(SimGimbalParams{0, 0, 1ms, {0, 0}}), "callback fixture start");
+    require(handle->open(SimGimbalParams{0, 0, 1ms}), "callback fixture start");
     require(entered.tryAcquire(1, 2000), "callback fixture entry");
     std::jthread unblock([&] { std::this_thread::sleep_for(30ms); release.release(); });
     handle.reset(); // No GUI pumping: destructor must wait for the callback and queued quit.

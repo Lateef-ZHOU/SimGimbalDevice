@@ -118,14 +118,7 @@ public Q_SLOTS:
     bool setSpeeds(const double panSpeed, const double tiltSpeed)
     {
         const auto limits = speedLimits(panSpeed, tiltSpeed);
-        if (!limits)
-            return false;
-        const auto commands = SimGimbalVocab::speedOf(*limits);
-        std::vector<std::vector<unsigned char>> packets;
-        packets.reserve(static_cast<std::size_t>(commands.size()));
-        for (const auto &command : commands)
-            packets.emplace_back(command.cbegin(), command.cend());
-        return this->send(packets, {});
+        return limits && this->send(SimGimbalVocab::speedOf(*limits), {});
     }
     void close() { SimGimbalHandle::close(); }
     bool issueGoTo(const double pan, const double tilt, const double panSpeed, const double tiltSpeed)

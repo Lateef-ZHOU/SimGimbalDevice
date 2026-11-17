@@ -1,8 +1,8 @@
 #pragma once
+#include <vector>
 #include "GMBFamily/GMBCollector.h"
 #include <chrono>
 #include <QByteArray>
-#include <QList>
 
 #include "GMBFamily/GimbalModel.h" // PanTiltModel（目标位形）
 #include <SimGimbalProtocol.h>  // 库内命令/回报与两轴限速
@@ -40,17 +40,20 @@ namespace SimGimbalVocab
     return pan >= SimGimbalConfig::panMin && pan <= SimGimbalConfig::panMax &&
            tilt >= SimGimbalConfig::tiltMin && tilt <= SimGimbalConfig::tiltMax;
 }
-[[nodiscard]] inline QList<QByteArray> startOf(const PanTiltModel &target)
+[[nodiscard]] inline std::vector<std::vector<unsigned char>> startOf(const PanTiltModel &target)
 {
-    return {SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {}})};
+    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {}});
+    return {{command.cbegin(), command.cend()}};
 }
-[[nodiscard]] inline QList<QByteArray> stopOf()
+[[nodiscard]] inline std::vector<std::vector<unsigned char>> stopOf()
 {
-    return {SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::Stop, 0.0, 0.0, {}})};
+    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::Stop, 0.0, 0.0, {}});
+    return {{command.cbegin(), command.cend()}};
 }
-[[nodiscard]] inline QList<QByteArray> speedOf(const MotionLimits &limits)
+[[nodiscard]] inline std::vector<std::vector<unsigned char>> speedOf(const MotionLimits &limits)
 {
-    return {SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::SetSpeed, 0.0, 0.0, limits})};
+    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::SetSpeed, 0.0, 0.0, limits});
+    return {{command.cbegin(), command.cend()}};
 }
 } // namespace SimGimbalVocab
 
@@ -59,10 +62,10 @@ struct SimGimbalCollectorTag
 {
     static constexpr double tolerance = SimGimbalConfig::angleTol;
     static constexpr int timeoutMs = SimGimbalConfig::expectedDurationMs;
-    [[nodiscard]] static QList<QByteArray> startOf(const GMBParameters &parameters)
+    [[nodiscard]] static std::vector<std::vector<unsigned char>> startOf(const GMBParameters &parameters)
     {
         return SimGimbalVocab::startOf(parameters.target);
     }
-    [[nodiscard]] static QList<QByteArray> stopOf() { return SimGimbalVocab::stopOf(); }
+    [[nodiscard]] static std::vector<std::vector<unsigned char>> stopOf() { return SimGimbalVocab::stopOf(); }
 };
 using SimGimbalCollector = TypedGMBCollector<SimGimbalCollectorTag>;

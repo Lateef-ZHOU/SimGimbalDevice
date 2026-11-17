@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 #include <format>
 #include <QtQml/qqmlregistration.h>
 #include <algorithm>
@@ -34,8 +35,8 @@ class SimGimbalDevice final
 #endif
 {
     Q_OBJECT
-    Q_PROPERTY(QString displayName MEMBER displayName CONSTANT)
-    Q_PROPERTY(QString subtitle MEMBER subtitle CONSTANT)
+    Q_PROPERTY(std::string displayName MEMBER displayName CONSTANT)
+    Q_PROPERTY(std::string subtitle MEMBER subtitle CONSTANT)
     Q_PROPERTY(bool isOpen READ isOpen)
     Q_PROPERTY(QVariant holder READ qmlHolder)
     Q_PROPERTY(WorldModel mounting READ mounting NOTIFY mountingChanged)
@@ -68,7 +69,7 @@ public:
 
     ~SimGimbalDevice() override { PreDestruction(); }
 
-    explicit SimGimbalDevice(QObject *parent) : GMBDevice(QStringLiteral("转台·仿真"), QStringLiteral("双轴"), parent)
+    explicit SimGimbalDevice(QObject *parent) : GMBDevice("转台·仿真", "双轴", parent)
     {
         setObjectName(QStringLiteral("SimGimbal")); // ASCII 标识：落盘会话目录名用
     }

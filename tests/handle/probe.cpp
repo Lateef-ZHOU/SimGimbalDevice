@@ -59,7 +59,7 @@ static void rejectedConnections()
     for (const auto &p : invalid)
     {
         std::atomic<int> frames{0}, logs{0}, opened{0};
-        CallbackHandle<SimGimbalHandle> handle([&](const QByteArray &, RxTime) { ++frames; });
+        CallbackHandle<SimGimbalHandle> handle([&](std::span<const unsigned char>, RxTime) { ++frames; });
         QObject::connect(&handle, &SimGimbalHandle::logMessage, &handle,
                          [&](const std::string &) { ++logs; }, Qt::DirectConnection);
         QObject::connect(&handle, &SimGimbalHandle::connectionChanged, &handle,
@@ -79,7 +79,7 @@ static void traffic()
     std::atomic<bool> workerDelivery{true}, validTime{true};
     QThread *owner = QThread::currentThread();
     const auto began = std::chrono::system_clock::now();
-    CallbackHandle<SimGimbalHandle> handle([&](const QByteArray &raw, RxTime at) {
+    CallbackHandle<SimGimbalHandle> handle([&](std::span<const unsigned char> raw, RxTime at) {
         const auto report = SimGimbalWire::decode<Report>(raw);
         require(report.has_value(), "bad report format");
         if (QThread::currentThread() == owner) workerDelivery = false;
@@ -133,7 +133,7 @@ static void closeDuringCallback()
 {
     QSemaphore entered, release;
     std::atomic<bool> first{true}, exited{false};
-    auto handle = std::make_unique<CallbackHandle<SimGimbalHandle>>([&](const QByteArray &, RxTime) {
+    auto handle = std::make_unique<CallbackHandle<SimGimbalHandle>>([&](std::span<const unsigned char>, RxTime) {
         if (first.exchange(false)) { entered.release(); release.acquire(); exited = true; }
     });
     require(handle->open(SimGimbalParams{0, 0, 1ms}), "callback fixture start");
@@ -143,7 +143,7 @@ static void closeDuringCallback()
     require(exited, "destructor returned before callback exited");
     for (int i = 0; i < 40; ++i)
     {
-        CallbackHandle<SimGimbalHandle> immediate([](const QByteArray &, RxTime) {});
+        CallbackHandle<SimGimbalHandle> immediate([](std::span<const unsigned char>, RxTime) {});
         require(immediate.open({}), "immediate start");
         immediate.close();
         require(!immediate.isRunning() && !immediate.isOpen(), "stop during open");
@@ -159,4 +159,4 @@ int main(int argc, char **argv)
 }
 
 static_assert(std::is_abstract_v<SimGimbalHandle>);
-static_assert(!std::is_constructible_v<SimGimbalHandle, std::function<void(const QByteArray &, RxTime)>>);
+static_assert(!std::is_constructible_v<SimGimbalHandle, std::function<void(std::span<const unsigned char>, RxTime)>>);

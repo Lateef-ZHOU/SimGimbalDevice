@@ -6,8 +6,8 @@
 #include <cmath>
 #include <memory>
 #include <optional>
+#include <span>
 #include <vector>
-#include <QByteArray>
 #include <QString>
 #include <QUrl>
 #include <QVariantMap>
@@ -151,7 +151,7 @@ private:
     }
 
     // [worker] 一张回报 → 实测位形。不是本线协议的字节：不回显、不喂斗。
-    [[nodiscard]] std::optional<PanTiltModel> decodeStream(const QByteArray &raw) override
+    [[nodiscard]] std::optional<PanTiltModel> decodeStream(std::span<const unsigned char> raw) override
     {
         const auto r = SimGimbalWire::decode<SimGimbalWire::Report>(raw);
         if (!r)

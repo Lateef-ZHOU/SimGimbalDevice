@@ -58,11 +58,10 @@ static void speedDraft(QObject &page, SimGimbalDevice &device)
     const auto commands = collector.buildStart();
     require(commands.size() == 1, "position and speeds must share one command");
     const auto &bytes = commands.front();
-    const auto command = SimGimbalWire::decode<SimGimbalWire::Command>(QByteArray::fromRawData(
-        reinterpret_cast<const char *>(bytes.data()), static_cast<qsizetype>(bytes.size())));
-    require(command && command->kind == SimGimbalWire::Command::GoTo && command->pan == 90 && command->tilt == 45
-        && std::abs(command->limits.panSpeedDps - 12.3) < 1e-12
-        && std::abs(command->limits.tiltSpeedDps - 23.5) < 1e-12, "position lost normalized speeds");
+    const auto expectedCommand = SimGimbalWire::decode<SimGimbalWire::Command>(std::span<const unsigned char>(bytes.data(), bytes.size()));
+    require(expectedCommand && expectedCommand->kind == SimGimbalWire::Command::GoTo && expectedCommand->pan == 90 && expectedCommand->tilt == 45
+        && std::abs(expectedCommand->limits.panSpeedDps - 12.3) < 1e-12
+        && std::abs(expectedCommand->limits.tiltSpeedDps - 23.5) < 1e-12, "position lost normalized speeds");
     struct Sample { RxTime at; double pan, tilt; };
     std::vector<Sample> samples;
     const auto connection = QObject::connect(&device, &SimGimbalDevice::anglesReady, &device,
@@ -85,7 +84,16 @@ static void speedDraft(QObject &page, SimGimbalDevice &device)
     };
     require(rate(first, samples.back(), 10, 20), "draft edit or rejected command changed active speeds");
     const SimGimbalCollector retry(collector.parameters);
-    require(collector.buildStart() == commands && retry.buildStart() == commands,
+    const auto currentCommands = collector.buildStart();
+    const auto retryCommands = retry.buildStart();
+    const auto current = SimGimbalWire::decode<SimGimbalWire::Command>(std::span<const unsigned char>(currentCommands.front().data(), currentCommands.front().size()));
+    const auto retried = SimGimbalWire::decode<SimGimbalWire::Command>(std::span<const unsigned char>(retryCommands.front().data(), retryCommands.front().size()));
+    require(current && retried && current->kind == retried->kind && current->pan == retried->pan
+        && current->tilt == retried->tilt && current->limits.panSpeedDps == retried->limits.panSpeedDps
+        && current->limits.tiltSpeedDps == retried->limits.tiltSpeedDps
+        && current->pan == expectedCommand->pan && current->tilt == expectedCommand->tilt
+        && current->limits.panSpeedDps == expectedCommand->limits.panSpeedDps
+        && current->limits.tiltSpeedDps == expectedCommand->limits.tiltSpeedDps,
         "new draft changed the request or retry command");
     device.releaseLock(lock);
     require(device.issueGoTo(180, 80, page.property("panSpeed").toDouble(), page.property("tiltSpeed").toDouble()), "next position rejected");

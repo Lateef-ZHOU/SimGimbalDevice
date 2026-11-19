@@ -5,8 +5,8 @@
 #include <chrono>
 #include <limits>
 #include <memory>
+#include <span>
 #include <utility>
-#include <QByteArray>
 #include <QEventLoop>
 #include <QMetaObject>
 #include <QObject>
@@ -96,7 +96,7 @@ private:
 
     [[nodiscard]] bool connSend(std::shared_ptr<SimGimbalConn> h, const std::vector<unsigned char> &view) const override
     {
-        const auto data = QByteArray::fromRawData(reinterpret_cast<const char *>(view.data()), static_cast<qsizetype>(view.size()));
+        const std::span<const unsigned char> data(view);
         if (!h)
         {
             Q_EMIT logMessage("设备未连接，无法发送数据");

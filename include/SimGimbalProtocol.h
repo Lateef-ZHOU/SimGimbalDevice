@@ -1,6 +1,7 @@
 #pragma once
 #include <cstring>
 #include <optional>
+#include <span>
 #include <type_traits>
 #include <QByteArray>
 #include "GimbalMotion.h"
@@ -36,12 +37,12 @@ namespace SimGimbalWire
     }
     template <typename T>
         requires (std::is_same_v<T, Command> || std::is_same_v<T, Report>)
-    [[nodiscard]] inline std::optional<T> decode(const QByteArray &b)
+    [[nodiscard]] inline std::optional<T> decode(std::span<const unsigned char> b)
     {
-        if (b.size() != static_cast<qsizetype>(sizeof(T)))
+        if (b.size() != sizeof(T))
             return std::nullopt;
         T v;
-        std::memcpy(&v, b.constData(), sizeof v);
+        std::memcpy(&v, b.data(), sizeof v);
         return v;
     }
 } // namespace SimGimbalWire

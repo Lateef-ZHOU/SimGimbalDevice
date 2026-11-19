@@ -40,9 +40,9 @@ namespace SimGimbalVocab
     return pan >= SimGimbalConfig::panMin && pan <= SimGimbalConfig::panMax &&
            tilt >= SimGimbalConfig::tiltMin && tilt <= SimGimbalConfig::tiltMax;
 }
-[[nodiscard]] inline std::vector<std::vector<unsigned char>> startOf(const PanTiltModel &target, const GMBParameters::Speeds &speeds)
+[[nodiscard]] inline std::vector<std::vector<unsigned char>> startOf(const PanTiltModel &target, const double panSpeed, const double tiltSpeed)
 {
-    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {speeds.pan, speeds.tilt}});
+    const auto command = SimGimbalWire::encode(SimGimbalWire::Command{SimGimbalWire::Command::GoTo, target.pan(), target.tilt(), {panSpeed, tiltSpeed}});
     return {{command.cbegin(), command.cend()}};
 }
 [[nodiscard]] inline std::vector<std::vector<unsigned char>> stopOf()
@@ -59,7 +59,7 @@ struct SimGimbalCollectorTag
     static constexpr int timeoutMs = SimGimbalConfig::expectedDurationMs;
     [[nodiscard]] static std::vector<std::vector<unsigned char>> startOf(const GMBParameters &parameters)
     {
-        return SimGimbalVocab::startOf(parameters.target, *parameters.speeds);
+        return SimGimbalVocab::startOf(parameters.target, parameters.panSpeed, parameters.tiltSpeed);
     }
     [[nodiscard]] static std::vector<std::vector<unsigned char>> stopOf() { return SimGimbalVocab::stopOf(); }
 };

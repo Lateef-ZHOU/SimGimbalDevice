@@ -83,22 +83,17 @@ public:
 
     // 型号判据（任务预验、造斗与定位共用）：目标与两轴速度按值保存在请求中。
     [[nodiscard]] std::optional<GMBParameters> paramsFor(const PanTiltModel &target, const std::chrono::milliseconds hold,
-        const std::optional<GMBParameters::Speeds> &speeds) const override
+        const double panSpeed, const double tiltSpeed) const override
     {
         if (!SimGimbalVocab::withinTravel(target.pan(), target.tilt()))
         {
             Q_EMIT this->logMessage(std::format("目标转台角（水平 {:.2f}°，俯仰 {:.2f}°）超出行程，未下发", target.pan(), target.tilt()));
             return std::nullopt;
         }
-        if (!speeds)
-        {
-            Q_EMIT this->logMessage("虚拟转台定位缺少两轴速度，未下发");
-            return std::nullopt;
-        }
-        const auto limits = speedLimits(speeds->pan, speeds->tilt);
+        const auto limits = speedLimits(panSpeed, tiltSpeed);
         if (!limits)
             return std::nullopt;
-        return GMBParameters(*this, target, hold, GMBParameters::Speeds{limits->panSpeedDps, limits->tiltSpeedDps});
+        return GMBParameters(*this, target, hold, limits->panSpeedDps, limits->tiltSpeedDps);
     }
 
 Q_SIGNALS:

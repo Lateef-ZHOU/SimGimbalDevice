@@ -38,7 +38,6 @@ static bool until(const auto &ready)
 
 static void speedDraft(QObject &page, SimGimbalDevice &device)
 {
-    using Speeds = GMBParameters::Speeds;
     QObject *control = page.property("modelControlSection").value<QObject *>();
     require(control != nullptr, "missing speed controls");
     require(device.metaObject()->indexOfMethod("setSpeeds(double,double)") < 0, "live speed setter remains exposed");
@@ -48,13 +47,12 @@ static void speedDraft(QObject &page, SimGimbalDevice &device)
     };
     edit(true, 10);
     edit(false, 20);
-    require(!device.paramsFor(PanTiltModel(90, 45), {}, {})
-        && !device.paramsFor(PanTiltModel(90, 45), {}, Speeds{NAN, 1})
-        && !device.paramsFor(PanTiltModel(90, 45), {}, Speeds{1, INFINITY}), "missing/nonfinite speeds accepted");
-    const auto bounded = device.paramsFor(PanTiltModel(90, 45), {}, Speeds{-1, std::numeric_limits<double>::max()});
-    require(bounded && bounded->speeds->pan == SimGimbalConfig::speedStep
-        && bounded->speeds->tilt == SimGimbalConfig::speedMax, "speed bounds changed");
-    const auto request = device.paramsFor(PanTiltModel(90, 45), {}, Speeds{12.34, 23.46});
+    require(!device.paramsFor(PanTiltModel(90, 45), {}, NAN, 1.0)
+        && !device.paramsFor(PanTiltModel(90, 45), {}, 1.0, INFINITY), "nonfinite speeds accepted");
+    const auto bounded = device.paramsFor(PanTiltModel(90, 45), {}, -1.0, std::numeric_limits<double>::max());
+    require(bounded && bounded->panSpeed == SimGimbalConfig::speedStep
+        && bounded->tiltSpeed == SimGimbalConfig::speedMax, "speed bounds changed");
+    const auto request = device.paramsFor(PanTiltModel(90, 45), {}, 12.34, 23.46);
     require(request.has_value(), "speed request rejected");
     const SimGimbalCollector collector(*request);
     const auto commands = collector.buildStart();

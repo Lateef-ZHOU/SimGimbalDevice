@@ -67,6 +67,12 @@ class SimGimbalCollector final : public GMBCollector
 {
 public:
     explicit SimGimbalCollector(const GMBParameters &parameters)
-        : GMBCollector(parameters, SimGimbalCollectorTag::tolerance, SimGimbalCollectorTag::startOf(parameters),
-                       SimGimbalCollectorTag::stopOf(), SimGimbalCollectorTag::timeoutMs) {}
+        : GMBCollector(parameters, SimGimbalCollectorTag::tolerance) {}
+
+    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
+    {
+        return SimGimbalVocab::startOf(target, panSpeed, tiltSpeed);
+    }
+    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override { return SimGimbalVocab::stopOf(); }
+    [[nodiscard]] int timeoutMs() const override { return SimGimbalCollectorTag::timeoutMs; }
 };

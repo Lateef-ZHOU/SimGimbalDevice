@@ -131,6 +131,9 @@ public Q_SLOTS:
     bool issueStop() { return GMBDevice::issueStop(); }
 
 private:
+    // Device 要求的停机命令：无 run 时由官邸直接提供，不经 Collector。
+    [[nodiscard]] std::vector<std::vector<unsigned char>> stopCommands() const final { return SimGimbalVocab::stopOf(); }
+
     void PreDestruction() noexcept final
     {
         static_assert(FinalDevice<SimGimbalDevice, decltype(&SimGimbalDevice::PreDestruction)>);

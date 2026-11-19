@@ -63,4 +63,10 @@ struct SimGimbalCollectorTag
     }
     [[nodiscard]] static std::vector<std::vector<unsigned char>> stopOf() { return SimGimbalVocab::stopOf(); }
 };
-using SimGimbalCollector = TypedGMBCollector<SimGimbalCollectorTag>;
+class SimGimbalCollector final : public GMBCollector
+{
+public:
+    explicit SimGimbalCollector(const GMBParameters &parameters)
+        : GMBCollector(parameters, SimGimbalCollectorTag::tolerance, SimGimbalCollectorTag::startOf(parameters),
+                       SimGimbalCollectorTag::stopOf(), SimGimbalCollectorTag::timeoutMs) {}
+};

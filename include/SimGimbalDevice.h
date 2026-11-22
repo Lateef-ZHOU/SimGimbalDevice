@@ -75,10 +75,11 @@ public:
     }
     [[nodiscard]] bool hasSlipRing() const noexcept final { return true; }
 
-    // 预览只查询型号判据，不造 Collector、不发令、不记录操作日志。
-    Q_INVOKABLE bool withinTravel(const double pan, const double tilt) const override
+    // 预览与启动共用同一请求构造判据；构造失败时由本型号记录具体原因。
+    Q_INVOKABLE bool paramsFor(const double pan, const double tilt, const int settleSec,
+        const double panSpeed, const double tiltSpeed) const
     {
-        return SimGimbalVocab::withinTravel(pan, tilt);
+        return paramsFor(PanTiltModel(pan, tilt), std::chrono::seconds(settleSec), panSpeed, tiltSpeed).has_value();
     }
 
     // 型号判据（任务预验、造斗与定位共用）：目标与两轴速度按值保存在请求中。

@@ -66,8 +66,10 @@ struct SimGimbalCollectorTag
 class SimGimbalCollector final : public GMBCollector
 {
 public:
-    explicit SimGimbalCollector(const GMBMotion &parameters)
-        : GMBCollector(parameters, SimGimbalCollectorTag::tolerance) {}
+    explicit SimGimbalCollector(const GMBMotion &input)
+        : GMBCollector(SimGimbalCollectorTag::tolerance), parameters(input) {}
+    const GMBMotion parameters;
+    [[nodiscard]] std::shared_ptr<SimGimbalCollector> makeSelf() const { return std::make_shared<SimGimbalCollector>(parameters); }
 
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {
@@ -75,4 +77,6 @@ public:
     }
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override { return SimGimbalVocab::stopOf(); }
     [[nodiscard]] int timeoutMs() const override { return SimGimbalCollectorTag::timeoutMs; }
+private:
+    const GMBMotion &motion() const & noexcept override { return parameters; }
 };

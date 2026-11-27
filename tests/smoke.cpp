@@ -49,12 +49,12 @@ static void speedDraft(QObject &page, SimGimbalDevice &device)
     edit(false, 20);
     require(!device.paramsFor(PanTiltModel(90, 45), {}, NAN, 1.0)
         && !device.paramsFor(PanTiltModel(90, 45), {}, 1.0, INFINITY), "nonfinite speeds accepted");
-    const auto bounded = std::dynamic_pointer_cast<GMBModelParameters<SimGimbalCollector>>(device.paramsFor(PanTiltModel(90, 45), {}, -1.0, std::numeric_limits<double>::max()));
-    require(bounded && bounded->panSpeed == SimGimbalConfig::speedStep
-        && bounded->tiltSpeed == SimGimbalConfig::speedMax, "speed bounds changed");
-    const auto request = std::dynamic_pointer_cast<GMBModelParameters<SimGimbalCollector>>(device.paramsFor(PanTiltModel(90, 45), {}, 12.34, 23.46));
+    const auto bounded = std::dynamic_pointer_cast<SimGimbalCollector>(device.paramsFor(PanTiltModel(90, 45), {}, -1.0, std::numeric_limits<double>::max()));
+    require(bounded && bounded->parameters.panSpeed == SimGimbalConfig::speedStep
+        && bounded->parameters.tiltSpeed == SimGimbalConfig::speedMax, "speed bounds changed");
+    const auto request = std::dynamic_pointer_cast<SimGimbalCollector>(device.paramsFor(PanTiltModel(90, 45), {}, 12.34, 23.46));
     require(bool(request), "speed request rejected");
-    const SimGimbalCollector collector(*request);
+    const auto &collector = *request;
     const auto commands = collector.buildStart();
     require(commands.size() == 1, "position and speeds must share one command");
     const auto &bytes = commands.front();

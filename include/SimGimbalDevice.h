@@ -79,22 +79,22 @@ public:
     Q_INVOKABLE bool paramsFor(const double pan, const double tilt, const int settleSec,
         const double panSpeed, const double tiltSpeed) const
     {
-        return paramsFor(PanTiltModel(pan, tilt), std::chrono::seconds(settleSec), panSpeed, tiltSpeed).has_value();
+        return bool(paramsFor(PanTiltModel(pan, tilt), std::chrono::seconds(settleSec), panSpeed, tiltSpeed));
     }
 
     // 型号判据（任务预验、造斗与定位共用）：目标与两轴速度按值保存在请求中。
-    [[nodiscard]] std::optional<GMBParameters> paramsFor(const PanTiltModel &target, const std::chrono::milliseconds hold,
+    [[nodiscard]] std::shared_ptr<GMBParameters> paramsFor(const PanTiltModel &target, const std::chrono::milliseconds hold,
         const double panSpeed, const double tiltSpeed) const override
     {
         if (!SimGimbalVocab::withinTravel(target.pan(), target.tilt()))
         {
             Q_EMIT this->logMessage(std::format("目标转台角（水平 {:.2f}°，俯仰 {:.2f}°）超出行程，未下发", target.pan(), target.tilt()));
-            return std::nullopt;
+            return {};
         }
         const auto limits = speedLimits(panSpeed, tiltSpeed);
         if (!limits)
-            return std::nullopt;
-        return GMBParameters(*this, target, hold, limits->panSpeedDps, limits->tiltSpeedDps);
+            return {};
+        return this->parametersForModel(target, hold, limits->panSpeedDps, limits->tiltSpeedDps);
     }
 
 Q_SIGNALS:

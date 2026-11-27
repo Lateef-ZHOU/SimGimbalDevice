@@ -57,7 +57,7 @@ struct SimGimbalCollectorTag
 {
     static constexpr double tolerance = SimGimbalConfig::angleTol;
     static constexpr int timeoutMs = SimGimbalConfig::expectedDurationMs;
-    [[nodiscard]] static std::vector<std::vector<unsigned char>> startOf(const GMBParameters &parameters)
+    [[nodiscard]] static std::vector<std::vector<unsigned char>> startOf(const GMBMotion &parameters)
     {
         return SimGimbalVocab::startOf(parameters.target, parameters.panSpeed, parameters.tiltSpeed);
     }
@@ -66,12 +66,12 @@ struct SimGimbalCollectorTag
 class SimGimbalCollector final : public GMBCollector
 {
 public:
-    explicit SimGimbalCollector(const GMBParameters &parameters)
+    explicit SimGimbalCollector(const GMBMotion &parameters)
         : GMBCollector(parameters, SimGimbalCollectorTag::tolerance) {}
 
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override
     {
-        return SimGimbalVocab::startOf(target, panSpeed, tiltSpeed);
+        return SimGimbalVocab::startOf(parameters.target, parameters.panSpeed, parameters.tiltSpeed);
     }
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override { return SimGimbalVocab::stopOf(); }
     [[nodiscard]] int timeoutMs() const override { return SimGimbalCollectorTag::timeoutMs; }

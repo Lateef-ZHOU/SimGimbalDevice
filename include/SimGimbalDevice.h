@@ -119,7 +119,7 @@ public Q_SLOTS:
     void close() { SimGimbalHandle::close(); }
     bool issueGoTo(const double pan, const double tilt, const double panSpeed, const double tiltSpeed)
     {
-        return GMBDevice::issueGoTo(pan, tilt, panSpeed, tiltSpeed);
+        return GMBDevice::issueGoTo(paramsFor(PanTiltModel(pan, tilt), {}, panSpeed, tiltSpeed));
     }
     bool setMounting(const double azimuth, const double elevation, const double roll)
     {
@@ -128,9 +128,6 @@ public Q_SLOTS:
     bool issueStop() { return GMBDevice::issueStop(); }
 
 private:
-    // 设备页显式停止直发运动时使用本型号的停机命令。
-    [[nodiscard]] std::vector<std::vector<unsigned char>> stopCommands() const final { return SimGimbalVocab::stopOf(); }
-
     void PreDestruction() noexcept final
     {
         static_assert(FinalLifecycleLayer<SimGimbalDevice, decltype(&SimGimbalDevice::PreDestruction),

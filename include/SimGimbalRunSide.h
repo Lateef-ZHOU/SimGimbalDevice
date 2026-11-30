@@ -79,7 +79,7 @@ public:
     {
         return SimGimbalVocab::startOf(parameters.target, parameters.panSpeed, parameters.tiltSpeed);
     }
-    [[nodiscard]] std::vector<std::vector<unsigned char>> buildStop() const override { return SimGimbalVocab::stopOf(); }
+    [[nodiscard]] static std::vector<std::vector<unsigned char>> buildStop() { return SimGimbalVocab::stopOf(); }
     [[nodiscard]] int timeoutMs() const override { return SimGimbalCollectorTag::timeoutMs; }
 private:
     const GMBMotion &motion() const & noexcept override { return parameters; }

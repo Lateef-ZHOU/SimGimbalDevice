@@ -1,4 +1,5 @@
 #pragma once
+#include <type_traits>
 #include <vector>
 #include <string>
 #include <functional>
@@ -42,10 +43,13 @@ class SimGimbalHandle : public Handle<SimGimbalParams, SimGimbalConn>
     Q_OBJECT
 public:
     using Handle::Handle;
-    ~SimGimbalHandle() override = default;
 Q_SIGNALS:
     void connectionChanged(HandleCore::ResourcePhase connected) override;
     void logMessage(const std::string &text) const final;
+
+
+protected:
+    ~SimGimbalHandle() override = default;
 
 private:
     [[nodiscard]] std::shared_ptr<SimGimbalConn> connOpen(const SimGimbalParams &p) override
@@ -155,3 +159,5 @@ private:
         return {{payload.begin(), payload.end()}, TXRuling::Encode};
     }
 };
+
+static_assert(!std::is_destructible_v<SimGimbalHandle>);

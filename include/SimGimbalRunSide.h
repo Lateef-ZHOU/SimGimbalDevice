@@ -69,10 +69,9 @@ public:
     explicit SimGimbalCollector(const GMBMotion &input)
         : GMBCollector(SimGimbalCollectorTag::tolerance), parameters(input) {}
     const GMBMotion parameters;
-    template<class Storage = SimGimbalCollector>
-    [[nodiscard]] std::shared_ptr<Storage> makeSelf() const
+    [[nodiscard]] std::shared_ptr<SimGimbalCollector> makeSelf() const
     {
-        return std::make_shared<Storage>(parameters);
+        return std::make_shared<SimGimbalCollector>(parameters);
     }
 
     [[nodiscard]] std::vector<std::vector<unsigned char>> buildStart() const override

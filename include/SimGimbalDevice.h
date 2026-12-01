@@ -63,8 +63,7 @@ public:
     Q_INVOKABLE [[nodiscard]] QVariantMap chartParameters() const
     {
         return {{"configuration", QVariantMap{
-                     {"windowSeconds", std::chrono::duration<double>(SimGimbalConfig::angleChartWindow).count()},
-                     {"historySeconds", std::chrono::duration<double>(SimGimbalConfig::angleHistoryWindow).count()},
+                     {"capacity", SimGimbalConfig::angleHistoryCapacity},
                      {"intervalSeconds", std::chrono::duration<double>(SimGimbalConfig::uplinkInterval).count()}}}};
     }
 
